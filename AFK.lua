@@ -2,74 +2,111 @@
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
-local AFK = false
+local afk = false
 local seconds = 0
+local secondsSinceJump = 0
+local humanoid = nil
 
-local GUI = Instance.new("ScreenGui")
-GUI.Name = "AFK_SYSTEM"
-GUI.ResetOnSpawn = false
-GUI.Parent = player:WaitForChild("PlayerGui")
+-- Crear interfaz
+local gui = Instance.new("ScreenGui")
+gui.Name = "AFKPanel"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local Frame = Instance.new("Frame")
-Frame.Size = UDim2.fromOffset(180, 115)
-Frame.Position = UDim2.new(0.5, -90, 0.5, -57)
-Frame.BackgroundColor3 = Color3.fromRGB(25,25,35)
-Frame.Active = true
-Frame.Draggable = true
-Frame.Parent = GUI
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(180, 115)
+frame.Position = UDim2.new(0.5, -90, 0.5, -57)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
 
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1,0,0,25)
-Title.BackgroundTransparency = 1
-Title.Text = "AFK SYSTEM"
-Title.TextColor3 = Color3.new(1,1,1)
-Title.TextSize = 17
-Title.Parent = Frame
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 25)
+title.BackgroundTransparency = 1
+title.Text = "AFK PANEL"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 18
+title.Parent = frame
 
-local Timer = Instance.new("TextLabel")
-Timer.Position = UDim2.fromOffset(0,25)
-Timer.Size = UDim2.new(1,0,0,22)
-Timer.BackgroundTransparency = 1
-Timer.Text = "00:00"
-Timer.TextColor3 = Color3.new(1,1,1)
-Timer.Parent = Frame
+local status = Instance.new("TextLabel")
+status.Position = UDim2.fromOffset(0, 27)
+status.Size = UDim2.new(1, 0, 0, 20)
+status.BackgroundTransparency = 1
+status.Text = "Estado: APAGADO"
+status.TextColor3 = Color3.fromRGB(255, 100, 100)
+status.TextSize = 13
+status.Parent = frame
 
-local On = Instance.new("TextButton")
-On.Size = UDim2.fromOffset(75,35)
-On.Position = UDim2.fromOffset(10,65)
-On.BackgroundColor3 = Color3.fromRGB(30,170,70)
-On.Text = "AFK ON"
-On.TextColor3 = Color3.new(1,1,1)
-On.Parent = Frame
+local timer = Instance.new("TextLabel")
+timer.Position = UDim2.fromOffset(0, 47)
+timer.Size = UDim2.new(1, 0, 0, 18)
+timer.BackgroundTransparency = 1
+timer.Text = "Tiempo: 0 s"
+timer.TextColor3 = Color3.fromRGB(255, 255, 255)
+timer.TextSize = 12
+timer.Parent = frame
 
-local Off = Instance.new("TextButton")
-Off.Size = UDim2.fromOffset(75,35)
-Off.Position = UDim2.fromOffset(95,65)
-Off.BackgroundColor3 = Color3.fromRGB(180,40,40)
-Off.Text = "AFK OFF"
-Off.TextColor3 = Color3.new(1,1,1)
-Off.Parent = Frame
+local onButton = Instance.new("TextButton")
+onButton.Position = UDim2.fromOffset(10, 75)
+onButton.Size = UDim2.fromOffset(75, 30)
+onButton.Text = "AFK ON"
+onButton.BackgroundColor3 = Color3.fromRGB(40, 170, 70)
+onButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+onButton.Parent = frame
 
-On.MouseButton1Click:Connect(function()
-    AFK = true
-    seconds = 0
+local offButton = Instance.new("TextButton")
+offButton.Position = UDim2.fromOffset(95, 75)
+offButton.Size = UDim2.fromOffset(75, 30)
+offButton.Text = "AFK OFF"
+offButton.BackgroundColor3 = Color3.fromRGB(190, 50, 50)
+offButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+offButton.Parent = frame
+
+-- Detectar personaje y respawn
+local function setCharacter(character)
+    humanoid = character:WaitForChild("Humanoid")
+end
+
+player.CharacterAdded:Connect(setCharacter)
+
+if player.Character then
+    setCharacter(player.Character)
+end
+
+-- Botones
+onButton.MouseButton1Click:Connect(function()
+    afk = true
+    secondsSinceJump = 0
+    status.Text = "Estado: ACTIVADO"
+    status.TextColor3 = Color3.fromRGB(80, 255, 100)
 end)
 
-Off.MouseButton1Click:Connect(function()
-    AFK = false
+offButton.MouseButton1Click:Connect(function()
+    afk = false
+    secondsSinceJump = 0
+    status.Text = "Estado: APAGADO"
+    status.TextColor3 = Color3.fromRGB(255, 100, 100)
 end)
 
+-- Contador y saltos
 task.spawn(function()
-    while GUI.Parent do
+    while gui.Parent do
         task.wait(1)
 
-        if AFK then
-            seconds += 1
-            Timer.Text = string.format(
-                "%02d:%02d",
-                math.floor(seconds / 60),
-                seconds % 60
-            )
+        if afk then
+            seconds = seconds + 1
+            secondsSinceJump = secondsSinceJump + 1
+
+            timer.Text = "Tiempo: " .. seconds .. " s"
+
+            if secondsSinceJump >= 10 then
+                secondsSinceJump = 0
+
+                if humanoid and humanoid.Health > 0 then
+                    humanoid.Jump = true
+                end
+            end
         end
     end
 end)
